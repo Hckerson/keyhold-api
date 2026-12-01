@@ -1,98 +1,110 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# Keyhold
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+API
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+_Buy and sell property directly, with the money held in escrow until the deal closes._
 
-## Description
+Keyhold is a peer-to-peer property marketplace. This repository is the NestJS backend: it owns listings, buyer and seller connections, offers and deal milestones, Stripe-funded escrow, identity verification, disputes and the admin tooling behind them. It serves a REST API under `/api`, publishes an OpenAPI document that the [Keyhold web app](https://github.com/Hckerson/keyhold-web) generates its request types from, and stores everything in PostgreSQL through Prisma.
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+## Features
 
-## Project setup
+- Property listings with images, saved properties, saved searches and nearby lookup
+- Buyer and seller connections, messaging with attachments, and viewings (in person, virtual or open house)
+- Offers with counter-offers, contingencies and per-deal milestones with document upload
+- Escrow funded through Stripe, with release and refund, plus a Stripe webhook for transactions
+- Identity verification (KYC) via uploaded identity documents and phone verification
+- Disputes with evidence, user flags, suspensions, reviews and an audit log
+- Concierge tiers, services and requests for sellers who want assisted deals
+- Email, SMS and bridged voice contact through SMTP and Twilio, Google Calendar sync, notifications and a double opt-in newsletter
+- Email and password auth plus Google and Facebook sign-in, issuing RS256 JWTs in a session cookie
 
-```bash
-$ pnpm install
-```
+## Stack
 
-## Compile and run the project
+- NestJS 11, TypeScript, Express
+- PostgreSQL with Prisma 7 (`@prisma/adapter-pg`)
+- Passport JWT with RS256 keys, bcrypt
+- Swagger (`@nestjs/swagger`) for the OpenAPI document and docs UI
+- class-validator, class-transformer and Zod for validation
+- Stripe, Cloudinary, Twilio, Nodemailer, PDFKit
+- Helmet, `@nestjs/throttler` for rate limiting, Sentry for error reporting
+- Jest and Supertest for tests
 
-```bash
-# development
-$ pnpm run start
+## Getting started
 
-# watch mode
-$ pnpm run start:dev
-
-# production mode
-$ pnpm run start:prod
-```
-
-## Run tests
+Prerequisites: Node 22.x, pnpm 10, and PostgreSQL (or the local Prisma Postgres from `pnpm db:dev`).
 
 ```bash
-# unit tests
-$ pnpm run test
-
-# e2e tests
-$ pnpm run test:e2e
-
-# test coverage
-$ pnpm run test:cov
+pnpm install                 # also runs prisma generate
+cp .env.example .env         # then fill in the values below
+pnpm keys:generate           # RS256 key pair for JWT_PRIVATE_KEY / JWT_PUBLIC_KEY
+pnpm db:migrate              # apply migrations
+pnpm db:seed                 # optional seed data
+pnpm start:dev
 ```
 
-## Deployment
+The API listens on port 5000 by default with every route under `/api`, so the health check is [localhost:5000/api/health](http://localhost:5000/api/health) and the Swagger UI is [localhost:5000/api/docs](http://localhost:5000/api/docs).
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
+Deployment (Heroku with the `Procfile` and `app.json`, plus a Dockerfile) is covered in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+## Environment
 
-```bash
-$ pnpm install -g @nestjs/mau
-$ mau deploy
-```
+| Variable                     | Purpose                                                                   |
+| ---------------------------- | ------------------------------------------------------------------------- |
+| `DATABASE_URL`               | PostgreSQL connection string                                              |
+| `JWT_PRIVATE_KEY`            | Base64 RS256 private PEM that signs tokens                                |
+| `JWT_PUBLIC_KEY`             | Base64 RS256 public PEM; the web app holds this one too                   |
+| `JWT_EXPIRATION`             | Access token lifetime                                                     |
+| `STRIPE_API_KEY`             | Stripe secret key                                                         |
+| `STRIPE_WEBHOOK_SECRET`      | Signing secret for the Stripe webhook                                     |
+| `SMTP_HOST`                  | SMTP host for outbound email                                              |
+| `SMTP_PORT`                  | SMTP port                                                                 |
+| `SMTP_USER`                  | SMTP user                                                                 |
+| `SMTP_PASSWORD`              | SMTP password or provider API key                                         |
+| `EMAIL_FROM`                 | Sender address on a verified domain                                       |
+| `CLOUDINARY_CLOUD_NAME`      | Cloudinary account for images and documents                               |
+| `CLOUDINARY_API_KEY`         | Cloudinary API key                                                        |
+| `CLOUDINARY_API_SECRET`      | Cloudinary API secret                                                     |
+| `TWILIO_ACCOUNT_SID`         | Twilio account for SMS and bridged calls                                  |
+| `TWILIO_AUTH_TOKEN`          | Twilio auth token                                                         |
+| `TWILIO_FROM_NUMBER`         | Number Twilio sends and calls from                                        |
+| `TWILIO_STATUS_CALLBACK_URL` | Public URL of the Twilio voice-status webhook                             |
+| `SENTRY_DSN`                 | Sentry DSN; errors report only while set                                  |
+| `SENTRY_TRACES_SAMPLE_RATE`  | Sentry trace sample rate                                                  |
+| `PORT`                       | Port the API listens on                                                   |
+| `TRUST_PROXY_HOPS`           | Number of proxies in front of the API, so rate limits key on the real IP  |
+| `NODE_ENV`                   | Runtime environment; production enables stricter credential checks       |
+| `FRONTEND_URL`               | Web app origin, used for the CORS allow-list                              |
+| `COOKIE_DOMAIN`              | Parent domain for the session cookie when web and API are on subdomains   |
+| `API_PUBLIC_URL`             | Public API base including `/api`, used to build OAuth redirect URIs       |
+| `GOOGLE_CLIENT_ID`           | Google sign-in and Calendar client ID                                     |
+| `GOOGLE_CLIENT_SECRET`       | Google client secret                                                      |
+| `FACEBOOK_APP_ID`            | Facebook sign-in app ID                                                   |
+| `FACEBOOK_APP_SECRET`        | Facebook app secret                                                       |
+| `TOKEN_ENCRYPTION_KEY`       | 32-byte base64 key that encrypts stored Google Calendar refresh tokens    |
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+## Scripts
 
-## Resources
+| Script                         | What it does                                                      |
+| ------------------------------ | ----------------------------------------------------------------- |
+| `pnpm start:dev`               | Start in watch mode (`start:debug` adds the debugger)             |
+| `pnpm build`                   | Generate the Prisma client and build to `dist/`                   |
+| `pnpm start:prod`              | Run the built server                                              |
+| `pnpm lint`                    | ESLint with autofix over `src`, `test`, `prisma` and `scripts`    |
+| `pnpm type-check`              | TypeScript check with no emit                                     |
+| `pnpm format`                  | Prettier over the repo                                            |
+| `pnpm test`                    | Unit tests (`test:watch`, `test:cov` for watch and coverage)      |
+| `pnpm test:e2e`                | End-to-end tests                                                  |
+| `pnpm openapi`                 | Build and write `openapi.json` for the web app's contract         |
+| `pnpm keys:generate`           | Generate the RS256 JWT key pair                                   |
+| `pnpm db:dev`                  | Start a local Prisma Postgres (`db:dev:start`, `:stop`, `:status`) |
+| `pnpm db:migrate`              | Create and apply migrations in development                        |
+| `pnpm db:deploy`               | Apply pending migrations (`db:status` to inspect)                 |
+| `pnpm db:seed`                 | Seed the database (`db:reseed` resets first)                      |
+| `pnpm db:setup`                | Apply migrations and reseed from scratch                          |
+| `pnpm db:purge`                | Delete data, keeping a short list of accounts                                                 |
+| `pnpm db:backfill-coordinates` | Backfill property coordinates                                     |
+| `pnpm db:backup`               | Back up the database (`db:restore` to restore)                    |
 
-Check out a few resources that may come in handy when working with NestJS:
+## Related
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
-
-## Support
-
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
-
-## Stay in touch
-
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+- [keyhold-web](https://github.com/Hckerson/keyhold-web): Next.js frontend

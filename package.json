@@ -1,5 +1,5 @@
 {
-    "name": "keyhold-backend",
+    "name": "keyhold-api",
     "version": "0.0.1",
     "description": "Keyhold — peer-to-peer property marketplace API",
     "author": "",
